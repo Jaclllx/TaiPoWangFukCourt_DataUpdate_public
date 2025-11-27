@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>[大埔宏福苑火災]受難者資料統合系統</title>
+    <style>
+        body { font-family: 'Microsoft JhengHei', Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 1600px; margin: 0 auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #d32f2f; text-align: center; margin-bottom: 10px; }
+        .subtitle { text-align: center; color: #666; margin-bottom: 30px; }
+        .search-box { margin-bottom: 20px; padding: 15px; background: #f0f8ff; border-radius: 8px; }
+        .search-box input { width: 300px; padding: 10px; margin-right: 10px; border: 1px solid #ddd; border-radius: 5px; }
+        .search-btn { background: #2196f3; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; }
+        .add-form { background: #e8f5e8; padding: 20px; margin-bottom: 20px; border-radius: 8px; }
+        .form-row { display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 15px; }
+        .form-group { flex: 1; min-width: 200px; }
+        .form-group.full-width { flex: 100%; }
+        .form-group label { display: block; font-weight: bold; margin-bottom: 5px; color: #333; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        .resident-section, .pet-section { background: #f9f9f9; padding: 15px; border-radius: 6px; margin-bottom: 10px; }
+        .add-resident-btn, .add-pet-btn { background: #2196f3; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; margin: 5px; }
+        .remove-item-btn { background: #f44336; color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; font-size: 12px; margin-left: 5px; }
+        .add-btn { background: #4caf50; color: white; padding: 12px 30px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #f8f9fa; font-weight: bold; color: #333; position: sticky; top: 0; }
+        tr:hover { background: #f5f5f5; }
+        .edit-btn { background: #ff9800; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-right: 5px; }
+        .delete-btn { background: #f44336; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; }
+        .no-data { text-align: center; color: #999; padding: 40px; font-size: 18px; }
+        .resident-list, .pet-list { max-height: 200px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; background: white; border-radius: 4px; }
+        @media (max-width: 768px) { .form-row { flex-direction: column; } .form-group { min-width: unset; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🍀 [大埔宏福苑火災]受難者資料統合系統 🍀</h1>
+        <p class="subtitle">[公開共享平台 - 任何人可即時新增/更新受難者狀況，幫助家屬搜尋最新資訊]</p>
+        
+        <!-- 搜尋功能 -->
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="[搜尋 大廈座數、單位、住戶資料、寵物、現況...]" onkeyup="searchData()">
+            <button class="search-btn" onclick="searchData()">🔍 [搜尋]</button>
+            <button class="search-btn" style="background:#4caf50; margin-left:10px;" onclick="clearSearch()">[清除篩選]</button>
+        </div>
+
+        <!-- 新增資料表單 -->
+        <div class="add-form">
+            <h3>➕ [新增/更新受難者資料]</h3>
+            
+            <div class="form-row">
+                <div class="form-group"><label>[大廈座數]:</label><input type="text" id="building" placeholder="[如 A座]"></div>
+                <div class="form-group"><label>[大廈單位]:</label><input type="text" id="unit" placeholder="[如 12A]"></div>
+            </div>
+
+            <!-- 住戶資料區塊 (多住戶支持) -->
+            <div class="resident-section">
+                <h4>👨‍👩‍👧‍👦 [住戶資料] <button class="add-resident-btn" onclick="addResidentField()">➕ [新增住戶]</button></h4>
+                <div id="residentsContainer" class="resident-list"></div>
+            </div>
+
+            <!-- 寵物資料區塊 -->
+            <div class="pet-section">
+                <h4>🐶🐱 [寵物資料] <button class="add-pet-btn" onclick="addPetField()">➕ [新增寵物]</button></h4>
+                <div id="petsContainer" class="pet-list"></div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group"><label>[需求]:</label><input type="text" id="needs" placeholder="[如 聯絡電話、物資需求]"></div>
+                <div class="form-group full-width"><label>[更新資料]:</label><input type="text" id="updateInfo" placeholder="[最新更新內容]"></div>
+            </div>
+            <div class="form-group full-width"><label>[備注]:</label><textarea id="notes" rows="3" placeholder="[其他重要資訊]"></textarea></div>
+            
+            <input type="hidden" id="editId">
+            <button class="add-btn" onclick="addOrUpdateData()">💾 [儲存資料]</button>
+            <button class="add-btn" style="background:#ff9800; margin-left:10px;" onclick="clearForm()">🔄 [清空表單]</button>
+        </div>
+
+        <!-- 資料表格 -->
+        <table id="dataTable">
+            <thead>
+                <tr>
+                    <th>[大廈座數]</th>
+                    <th>[大廈單位]</th>
+                    <th>[住戶資料]</th>
+                    <th>[住戶現況]</th>
+                    <th>[寵物資料]</th>
+                    <th>[寵物現況]</th>
+                    <th>[需求]</th>
+                    <th>[更新資料]</th>
+                    <th>[備注]</th>
+                    <th>[更新時間]</th>
+                    <th>[操作]</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <tr><td colspan="11" class="no-data">[暫無資料，請新增第一筆受難者資訊...]</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        let victimsData = JSON.parse(localStorage.getItem('victimsData')) || [];
+        let residentCount = 1;
+        let petCount = 1;
+
+        window.onload = function() {
+            addResidentField();
+            addPetField();
+            displayData(victimsData);
+        };
+
+        // 新增住戶欄位
+        function addResidentField() {
+            const container = document.getElementById('residentsContainer');
+            const div = document.createElement('div');
+            div.className = 'form-row';
+            div.id = `resident-${residentCount}`;
+            div.innerHTML = `
+                <div class="form-group">
+                    <label>[住戶名稱 ${residentCount}]:</label>
+                    <input type="text" name="residentName${residentCount}" placeholder="[姓名]">
+                </div>
+                <div class="form-group">
+                    <label>[現況 ${residentCount}]:</label>
+                    <select name="residentStatus${residentCount}">
+                        <option value="">[選擇現況]</option>
+                        <option value="安全">✅ [安全]</option>
+                        <option value="受傷">🩹 [受傷(送醫)]</option>
+                        <option value="失聯">❓ [失聯中]</option>
+                        <option value="確認死亡">⚰️ [確認死亡]</option>
+                        <option value="未知">❓ [未知]</option>
+                    </select>
+                </div>
+                <button type="button" class="remove-item-btn" onclick="removeField('resident-${residentCount}')">❌</button>
+            `;
+            container.appendChild(div);
+            residentCount++;
+        }
+
+        // 新增寵物欄位
+        function addPetField() {
+            const container = document.getElementById('petsContainer');
+            const div = document.createElement('div');
+            div.className = 'form-row';
+            div.id = `pet-${petCount}`;
+            div.innerHTML = `
+                <div class="form-group">
+                    <label>[寵物名稱 ${petCount}]:</label>
+                    <input type="text" name="petName${petCount}" placeholder="[如 小黑、阿花]">
+                </div>
+                <div class="form-group">
+                    <label>[寵物現況 ${petCount}]:</label>
+                    <select name="petStatus${petCount}">
+                        <option value="">[選擇現況]</option>
+                        <option value="安全">✅ [安全]</option>
+                        <option value="受傷">🩹 [受傷]</option>
+                        <option value="失聯">❓ [失聯中]</option>
+                        <option value="確認死亡">⚰️ [確認死亡]</option>
+                        <option value="未知">❓ [未知]</option>
+                    </select>
+                </div>
+                <button type="button" class="remove-item-btn" onclick="removeField('pet-${petCount}')">❌</button>
+            `;
+            container.appendChild(div);
+            petCount++;
+        }
+
+        // 移除欄位
+        function removeField(fieldId) {
+            const element = document.getElementById(fieldId);
+            if (element) element.remove();
+        }
+
+        // 新增或更新資料
+        function addOrUpdateData() {
+            const id = document.getElementById('editId').value;
+            
+            // 收集住戶資料
+            const residents = [];
+            for (let i = 1; ; i++) {
+                const nameInput = document.querySelector(`input[name="residentName${i}"]`);
+                const statusSelect = document.querySelector(`select[name="residentStatus${i}"]`);
+                if (!nameInput) break;
+                if (nameInput.value.trim()) {
+                    residents.push({
+                        name: nameInput.value.trim(),
+                        status: statusSelect.value
+                    });
+                }
+            }
+
+            // 收集寵物資料
+            const pets = [];
+            for (let i = 1; ; i++) {
+                const nameInput = document.querySelector(`input[name="petName${i}"]`);
+                const statusSelect = document.querySelector(`select[name="petStatus${i}"]`);
+                if (!nameInput) break;
+                if (nameInput.value.trim()) {
+                    pets.push({
+                        name: nameInput.value.trim(),
+                        status: statusSelect.value
+                    });
+                }
+            }
+
+            const newData = {
+                id: id || Date.now().toString(),
+                building: document.getElementById('building').value.trim(),
+                unit: document.getElementById('unit').value.trim(),
+                residents: residents,
+                pets: pets,
+                needs: document.getElementById('needs').value.trim(),
+                updateInfo: document.getElementById('updateInfo').value.trim(),
+                notes: document.getElementById('notes').value.trim(),
+                timestamp: new Date().toLocaleString('zh-TW', {timeZone: 'Asia/Hong_Kong'})
+            };
+
+            // 驗證必要欄位
+            if (!newData.building || !newData.unit || residents.length === 0) {
+                alert('[請填寫大廈座數、單位及至少一筆住戶資料！]');
+                return;
+            }
+
+            if (id) {
+                const index = victimsData.findIndex(item => item.id === id);
+                victimsData[index] = newData;
+            } else {
+                victimsData.unshift(newData);
+            }
+
+            localStorage.setItem('victimsData', JSON.stringify(victimsData));
+            displayData(victimsData);
+            clearForm();
+            alert(id ? '✅ [更新成功！]' : '✅ [新增成功！]');
+        }
+
+        // 編輯資料
+        function editData(id) {
+            const data = victimsData.find(item => item.id === id);
+            if (data) {
+                document.getElementById('editId').value = data.id;
+                document.getElementById('building').value = data.building || '';
+                document.getElementById('unit').value = data.unit || '';
+                document.getElementById('needs').value = data.needs || '';
+                document.getElementById('updateInfo').value = data.updateInfo || '';
+                document.getElementById('notes').value = data.notes || '';
+
+                // 清空並載入住戶
+                document.getElementById('residentsContainer').innerHTML = '';
+                residentCount = 1;
+                data.residents.forEach((resident, index) => {
+                    addResidentField();
+                    document.querySelector(`input[name="residentName${index+1}"]`).value = resident.name;
+                    document.querySelector(`select[name="residentStatus${index+1}"]`).value = resident.status;
+                });
+
+                // 清空並載入寵物
+                document.getElementById('petsContainer').innerHTML = '';
+                petCount = 1;
+                data.pets.forEach((pet, index) => {
+                    addPetField();
+                    document.querySelector(`input[name="petName${index+1}"]`).value = pet.name;
+                    document.querySelector(`select[name="petStatus${index+1}"]`).value = pet.status;
+                });
+            }
+        }
+
+        // 刪除資料
+        function deleteData(id) {
+            if (confirm('[確定要刪除這筆資料嗎？此動作無法復原。]')) {
+                victimsData = victimsData.filter(item => item.id !== id);
+                localStorage.setItem('victimsData', JSON.stringify(victimsData));
+                displayData(victimsData);
+                alert('🗑️ [刪除成功！]');
+            }
+        }
+
+        // 顯示資料表格
+        function displayData(data) {
+            const tbody = document.getElementById('tableBody');
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="11" class="no-data">[暫無資料，請新增第一筆受難者資訊...]</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = data.map(item => `
+                <tr>
+                    <td>${item.building || ''}</td>
+                    <td>${item.unit || ''}</td>
+                    <td>${item.residents.map(r => `<strong>${r.name}</strong>`).join('<br>') || ''}</td>
+                    <td>${item.residents.map(r => r.status).join('<br>') || ''}</td>
+                    <td>${item.pets.map(p => p.name).join('<br>') || ''}</td>
+                    <td>${item.pets.map(p => p.status).join('<br>') || ''}</td>
+                    <td>${item.needs || ''}</td>
+                    <td>${item.updateInfo || ''}</td>
+                    <td>${item.notes || ''}</td>
+                    <td>${item.timestamp || ''}</td>
+                    <td>
+                        <button class="edit-btn" onclick="editData('${item.id}')">[編輯]</button>
+                        <button class="delete-btn" onclick="deleteData('${item.id}')">[刪除]</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // 搜尋功能
+        function searchData() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = victimsData.filter(item => 
+                item.building?.toLowerCase().includes(query) ||
+                item.unit?.toLowerCase().includes(query) ||
+                item.residents?.some(r => r.name.toLowerCase().includes(query) || r.status.toLowerCase().includes(query)) ||
+                item.pets?.some(p => p.name.toLowerCase().includes(query) || p.status.toLowerCase().includes(query)) ||
+                item.needs?.toLowerCase().includes(query) ||
+                item.updateInfo?.toLowerCase().includes(query) ||
+                item.notes?.toLowerCase().includes(query)
+            );
+            displayData(filtered);
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            displayData(victimsData);
+        }
+
+        function clearForm() {
+            document.getElementById('editId').value = '';
+            document.getElementById('building').value = '';
+            document.getElementById('unit').value = '';
+            document.getElementById('needs').value = '';
+            document.getElementById('updateInfo').value = '';
+            document.getElementById('notes').value = '';
+            document.getElementById('residentsContainer').innerHTML = '';
+            document.getElementById('petsContainer').innerHTML = '';
+            residentCount = 1;
+            petCount = 1;
+            addResidentField();
+            addPetField();
+        }
+    </script>
+</body>
+</html>
